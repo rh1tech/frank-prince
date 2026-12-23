@@ -1,23 +1,17 @@
 #!/bin/bash
 #
-# release.sh - Build all release variants of frank-prince
+# release.sh - Build release variants of frank-prince
 #
-# Creates UF2 files for each board variant (M1, M2) at each clock speed:
-#   - Non-overclocked: 252 MHz CPU, 100 MHz PSRAM
-#   - Medium overclock: 378 MHz CPU, 133 MHz PSRAM
-#   - Max overclock: 504 MHz CPU, 166 MHz PSRAM
+# Creates UF2 files for every frank-sdk board with a picture (M1 M2 NA NB FZ FN
+# Z0 OP TW AF OL PB), each output it has (HDMI, plain DVI on the same image
+# while the sound is not on HDMI; VGA on M1/M2/PC, both back-ends on M2/PC;
+# composite on M2; the one-pin composite on PB).
 #
-# Output format: frank-prince_mX_Y_Z_A_BB.uf2
-#   X  = Board variant (1 or 2)
-#   Y  = CPU clock in MHz
-#   Z  = PSRAM clock in MHz (target)
+# Output format (frank-neogeo's): <board>_frank-prince_A_BB.uf2 for HDMI,
+# every board's default; <board>_frank-prince-<output>_A_BB.uf2 for the
+# others (vga, vgapio, composite, cvbs)
 #   A  = Major version
 #   BB = Minor version (zero-padded)
-#
-# Usage:
-#   ./release.sh              # Interactive version prompt
-#   ./release.sh 1.04         # Use version 1.04
-#   ./release.sh 2.00         # Use version 2.00
 #
 
 set -e
@@ -51,21 +45,19 @@ if [[ $NEXT_MINOR -ge 100 ]]; then
     NEXT_MINOR=0
 fi
 
-# Header
+# Version input: from command line arg or interactive prompt
 echo ""
 echo -e "${CYAN}┌─────────────────────────────────────────────────────────────────┐${NC}"
-echo -e "${CYAN}│                  FRANK Prince Release Builder                   │${NC}"
+echo -e "${CYAN}│                    frank-prince Release Builder                 │${NC}"
 echo -e "${CYAN}└─────────────────────────────────────────────────────────────────┘${NC}"
 echo ""
 echo -e "Last version: ${YELLOW}${LAST_MAJOR}.$(printf '%02d' $LAST_MINOR)${NC}"
 echo ""
 
 DEFAULT_VERSION="${NEXT_MAJOR}.$(printf '%02d' $NEXT_MINOR)"
-
-# Accept version from command line or prompt interactively
-if [[ -n "${1:-}" ]]; then
+if [[ -n "$1" ]]; then
     INPUT_VERSION="$1"
-    echo -e "Version from command line: ${GREEN}$INPUT_VERSION${NC}"
+    echo -e "Version from command line: ${GREEN}${INPUT_VERSION}${NC}"
 else
     read -p "Enter version [default: $DEFAULT_VERSION]: " INPUT_VERSION
     INPUT_VERSION=${INPUT_VERSION:-$DEFAULT_VERSION}
@@ -105,15 +97,15 @@ echo "$MAJOR $MINOR" > "$VERSION_FILE"
 RELEASE_DIR="$SCRIPT_DIR/release"
 mkdir -p "$RELEASE_DIR"
 
-# Build configurations: "BOARD CPU_SPEED PSRAM_SPEED DESCRIPTION"
-CONFIGS=(
-    "M1 252 100 non-overclocked"
-    "M1 378 133 medium-overclock"
-    "M1 504 166 max-overclock"
-    "M2 252 100 non-overclocked"
-    "M2 378 133 medium-overclock"
-    "M2 504 166 max-overclock"
-)
+# Build configurations: "BOARD OUTPUT [BACKEND]". One image each: it starts
+# at the safe clocks (378 / 66 / 66 MHz; PIO HDMI and composite 504) and runs
+# at the settings' (504 / 126 / 126 by default). VGA: hstx (DispHSTX,
+# GPIO12-19) and pio (any pins). No DVI images (the HDMI image is DVI while
+# the sound is not on HDMI). The UKTailwind (TW) is left out: frank-sdk marks
+# it unstable.
+CONFIGS=()
+for b in M1 M2 NA NB FZ FN Z0 OP AF OL; do CONFIGS+=("$b hdmi"); done
+CONFIGS+=("M2 vga hstx" "M2 vga pio" "OP vga hstx" "OP vga pio" "M1 vga pio" "M2 composite" "PB cvbs")
 
 BUILD_COUNT=0
 TOTAL_BUILDS=${#CONFIGS[@]}
@@ -123,52 +115,34 @@ echo -e "${YELLOW}Building $TOTAL_BUILDS firmware variants...${NC}"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 for config in "${CONFIGS[@]}"; do
-    read -r BOARD CPU PSRAM DESC <<< "$config"
-
+    read -r BOARD OUT BACKEND <<< "$config"
     BUILD_COUNT=$((BUILD_COUNT + 1))
-
-    # Board variant number
-    if [[ "$BOARD" == "M1" ]]; then
-        BOARD_NUM=1
-    else
-        BOARD_NUM=2
-    fi
-
-    # Output filename
-    OUTPUT_NAME="frank-prince_m${BOARD_NUM}_${CPU}_${PSRAM}_${VERSION}.uf2"
+    EXTRA=()
+    [[ -n "$BACKEND" ]] && EXTRA=(-DFRANK_VGA_BACKEND="$BACKEND")
 
     echo ""
-    echo -e "${CYAN}[$BUILD_COUNT/$TOTAL_BUILDS] Building: $OUTPUT_NAME${NC}"
-    echo -e "  Board: $BOARD | CPU: ${CPU} MHz | PSRAM: ${PSRAM} MHz | $DESC"
+    echo -e "${CYAN}[$BUILD_COUNT/$TOTAL_BUILDS] $BOARD $OUT $BACKEND${NC}"
 
-    # Clean and create build directory
-    rm -rf build-make
-    mkdir build-make
-    cd build-make
-
-    # Configure with CMake
-    if cmake .. -DBOARD_VARIANT="$BOARD" -DCPU_SPEED="$CPU" -DPSRAM_SPEED="$PSRAM" -DUSB_HID_ENABLED=1; then
-        # Build
-        if make -j8; then
-            # Copy UF2 to release directory
-            if [[ -f "frank-prince.uf2" ]]; then
-                cp "frank-prince.uf2" "$RELEASE_DIR/$OUTPUT_NAME"
-                echo -e "  ${GREEN}✓ Success${NC} → release/$OUTPUT_NAME"
-            else
-                echo -e "  ${RED}✗ UF2 not found${NC}"
-            fi
-        else
-            echo -e "  ${RED}✗ Build failed${NC}"
-        fi
+    rm -rf build
+    if cmake -S . -B build -DFRANK_BOARD="$BOARD" -DFRANK_VIDEO_OUT="$OUT" \
+            "${EXTRA[@]}" -DCMAKE_BUILD_TYPE=Release > /dev/null 2>&1 && cmake --build build -j8 > /dev/null 2>&1; then
+        # build/<board>_prince_<output>.uf2 -> <board>_frank-prince[-<output>]_<version>.uf2
+        UF2=$(ls build/*_prince_*.uf2 | head -1)
+        NAME=$(basename "$UF2" .uf2)
+        B=${NAME%%_prince_*}
+        O=${NAME##*_prince_}
+        SUFFIX=""
+        [[ "$O" != hdmi ]] && SUFFIX="-$O"
+        OUTPUT_NAME="${B}_frank-prince${SUFFIX}_${VERSION}.uf2"
+        cp "$UF2" "$RELEASE_DIR/$OUTPUT_NAME"
+        echo -e "  ${GREEN}✓ Success${NC} → release/$OUTPUT_NAME"
     else
-        echo -e "  ${RED}✗ CMake configuration failed${NC}"
+        echo -e "  ${RED}✗ Build failed${NC}"
     fi
-
-    cd "$SCRIPT_DIR"
 done
 
 # Clean up build directory
-rm -rf build-make
+rm -rf build
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -176,6 +150,6 @@ echo -e "${GREEN}Release build complete!${NC}"
 echo ""
 echo "Release files in: $RELEASE_DIR/"
 echo ""
-ls -la "$RELEASE_DIR"/frank-prince_*_${VERSION}.uf2 2>/dev/null | awk '{print "  " $NF " (" $5 " bytes)"}'
+ls -la "$RELEASE_DIR"/*_frank-prince*_${VERSION}.uf2 2>/dev/null | awk '{print "  " $9 " (" $5 " bytes)"}'
 echo ""
 echo -e "Version: ${CYAN}${MAJOR}.$(printf '%02d' $MINOR)${NC}"

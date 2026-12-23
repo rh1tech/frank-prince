@@ -1,299 +1,186 @@
-cmake_minimum_required(VERSION 3.13)
+# frank-prince: Prince of Persia (SDLPoP, src/sdlpop) on frank-sdk. See build.sh, release.sh.
+cmake_minimum_required(VERSION 3.19)
 
-# Set board to Pico 2 (RP2350)
-set(PICO_BOARD pico2 CACHE STRING "Pico board type")
+# The board: every frank-sdk board with a picture (frank-sdk/boards/*.yaml)
+set(PRINCE_BOARDS M1 M2 NA NB FZ FN Z0 OP TW AF OL PB)
+set(FRANK_BOARD "M2" CACHE STRING "Board: ${PRINCE_BOARDS}")
+string(TOUPPER "${FRANK_BOARD}" FRANK_BOARD)
+if(NOT FRANK_BOARD IN_LIST PRINCE_BOARDS)
+    message(FATAL_ERROR "frank-prince: FRANK_BOARD must be one of ${PRINCE_BOARDS}")
+endif()
 
-# Board configuration variant (M1, M2)
-set(BOARD_VARIANT "M1" CACHE STRING "Board variant: M1 or M2")
+# frank-sdk: the submodule, or a checkout next to it while both change
+set(FRANK_SDK_PATH "${CMAKE_CURRENT_LIST_DIR}/frank-sdk" CACHE PATH "frank-sdk checkout")
 
-# CPU overclock configuration (252, 378, 504 MHz)
-set(CPU_SPEED "378" CACHE STRING "CPU clock in MHz: 252, 378, 504")
+# The USB ports. Where the native port is the only USB host it is the
+# keyboard's, mouse's and pads': no console on M1/M2/OP/PB (their UART0 pins
+# are a PS/2 port), the UART on NA/NB/TW/OL. A bench build takes
+# -DFRANK_CONSOLE=usb (the native port is then the console, PS/2 the
+# keyboard). Z0, FN, FZ, AF keep the SDK's choice: the console on the native
+# port, the host on PIO-USB.
+if(NOT DEFINED FRANK_CONSOLE)
+    if(FRANK_BOARD MATCHES "^(M1|M2|OP|PB)$")
+        set(FRANK_CONSOLE none CACHE STRING "Console: usb, uart or none")
+    elseif(FRANK_BOARD MATCHES "^(NA|NB|TW|OL)$")
+        set(FRANK_CONSOLE uart CACHE STRING "Console: usb, uart or none")
+    endif()
+endif()
+if(NOT DEFINED FRANK_USB_HOST AND FRANK_BOARD MATCHES "^(M1|M2|OP|PB|NA|NB|TW|OL)$")
+    if(FRANK_CONSOLE STREQUAL "usb")
+        set(FRANK_USB_HOST none CACHE STRING "USB host: native, pio or none")
+    else()
+        set(FRANK_USB_HOST native CACHE STRING "USB host: native, pio or none")
+    endif()
+endif()
 
-# PSRAM speed configuration (84, 100, 133, 166 MHz target)
-set(PSRAM_SPEED "133" CACHE STRING "PSRAM max frequency in MHz: 84, 100, 133, 166")
+include(${FRANK_SDK_PATH}/cmake/board.cmake)
 
-# SDL/Video diagnostics
-set(RP2350_FORCE_TEST_PATTERN "0" CACHE STRING "If 1, bypass SDLPoP pixels and draw a known test pattern")
-set(RP2350_DUMP_FIRST_FRAME_BYTES "1" CACHE STRING "If 1, dump first-frame source bytes in SDL_UpdateTexture")
-set(RP2350_DEBUG_INDEX_BAR "0" CACHE STRING "If 1, overlay a top-row palette index bar in SDL_UpdateTexture")
+# The picture: HDMI everywhere, VGA on M1, M2, OP and PB, composite on M2,
+# the one-pin composite (cvbs) on PB
+set(FRANK_VIDEO_OUT "hdmi" CACHE STRING "Video output: hdmi, vga, composite or cvbs")
+if(FRANK_VIDEO_OUT STREQUAL "vga" AND NOT FRANK_BOARD MATCHES "^(M1|M2|OP|PB)$")
+    message(FATAL_ERROR "frank-prince: VGA is on M1, M2, OP and PB")
+endif()
+if(FRANK_VIDEO_OUT STREQUAL "cvbs" AND NOT FRANK_BOARD STREQUAL "PB")
+    message(FATAL_ERROR "frank-prince: the one-pin composite (cvbs) is on PB")
+endif()
+if(FRANK_VIDEO_OUT STREQUAL "composite" AND NOT FRANK_BOARD STREQUAL "M2")
+    message(FATAL_ERROR "frank-prince: composite is on M2")
+endif()
+if(FRANK_HDMI_BACKEND STREQUAL "murm")
+    message(FATAL_ERROR "frank-prince: no murm images: its DVI has no 640x480 for the menus (the HDMI image is DVI unless the sound is on HDMI)")
+endif()
 
-# Boot-time diagnostics (isolates HDMI scanout)
-set(RP2350_BOOT_TEST_PATTERN "0" CACHE STRING "If 1, show a boot-time 16-color test pattern")
-set(RP2350_BOOT_TEST_PATTERN_HALT "1" CACHE STRING "If 1, halt after showing boot-time pattern")
-set(RP2350_BOOT_TEST_PATTERN_MODE "0" CACHE STRING "Boot test pattern mode: 0=checker16, 1=ramp239+grayscale")
-
-# CPU voltage selection based on speed
-if(CPU_SPEED GREATER_EQUAL 504)
+# The clocks: 378 MHz at least, 504 by default. The image starts at the safe
+# ones, 378 / 66 / 66 MHz (CPU / PSRAM / flash); the settings' (504 / 126 /
+# 126) are put to work at the start (src/prince_cfg.c). PIO HDMI wants a
+# multiple of 252: 504 only. Composite is 504 only (frank-sdk
+# docs/gotchas/composite-504-only.md), the one-pin composite 501.
+set(PRINCE_CPU_FIXED 0)
+if(FRANK_VIDEO_OUT STREQUAL "composite")
+    set(CPU_SPEED 504)
+    set(PRINCE_CPU_FIXED 1)
+elseif(FRANK_VIDEO_OUT STREQUAL "cvbs")
+    set(CPU_SPEED 501)
+    set(FRANK_CPU_MHZ 501)   # frank-sdk's, which takes 315 unless told
+    set(PRINCE_CPU_FIXED 1)
+elseif(FRANK_VIDEO_OUT STREQUAL "hdmi" AND (FRANK_HDMI_BACKEND STREQUAL "pio" OR FRANK_BOARD MATCHES "^(M1|Z0)$"))
+    set(CPU_SPEED 504)
+    set(PRINCE_CPU_FIXED 1)
+else()
+    set(CPU_SPEED 378)
+endif()
+if(CPU_SPEED GREATER_EQUAL 500)
     set(CPU_VOLTAGE "VREG_VOLTAGE_1_65")
-elseif(CPU_SPEED GREATER_EQUAL 378)
-    set(CPU_VOLTAGE "VREG_VOLTAGE_1_60")
 else()
     set(CPU_VOLTAGE "VREG_VOLTAGE_1_50")
 endif()
+message(STATUS "frank-prince: ${FRANK_BOARD}, ${FRANK_VIDEO_OUT}, ${CPU_SPEED} MHz")
 
-message(STATUS "Board: ${BOARD_VARIANT}, CPU: ${CPU_SPEED} MHz, PSRAM: ${PSRAM_SPEED} MHz, Voltage: ${CPU_VOLTAGE}")
+# -DPRINCE_BENCH=1: the time each picture takes, to the console
+set(PRINCE_BENCH 0 CACHE STRING "Speed lines on the console")
 
-include(pico_sdk_import.cmake)
+# version.txt: "2 0" is 2.00
+file(READ "${CMAKE_CURRENT_LIST_DIR}/version.txt" _v)
+string(REGEX MATCHALL "[0-9]+" _v "${_v}")
+list(GET _v 0 _major)
+list(GET _v 1 _minor)
+math(EXPR _minor "${_minor}")
+if(_minor LESS 10)
+    set(_minor "0${_minor}")
+endif()
+set(FRANK_VERSION "${_major}.${_minor}")
 
+include(${FRANK_SDK_PATH}/pico_sdk_import.cmake)
 project(frank-prince C CXX ASM)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
-
-# Default is to keep using the current lightweight SDL shim in `src/SDL_port.c`.
-# When enabled, this expects an upstream SDL2 checkout under `third_party/SDL2`.
-option(USE_REAL_SDL2 "Build against upstream SDL2 instead of the local shim" OFF)
-
-# Debug malloc failures (prints the failing allocation size/type right before the
-# Pico SDK triggers the Out-of-memory panic). Useful for tracking down the exact
-# allocation site during bring-up.
-#
-# Note: this needs to be a compile definition (not just a CMake cache variable)
-# so it affects the Pico SDK's `pico_malloc` library sources.
-add_compile_definitions(
-    PICO_DEBUG_MALLOC=0
-    PICO_DEBUG_MALLOC_LOW_WATER=0
-)
-
 pico_sdk_init()
+add_subdirectory(${FRANK_SDK_PATH} frank-sdk)
 
-# FatFS + SD card driver
-add_subdirectory(src/fatfs)
-add_subdirectory(drivers/sdcard)
-add_subdirectory(drivers/ps2kbd)
-add_subdirectory(drivers/audio)
-add_subdirectory(drivers/usbhid)
-
-# SDLPoP (vendored)
-file(GLOB SDLPoP_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_LIST_DIR}/third_party/SDLPoP/src/*.c"
-)
-list(REMOVE_ITEM SDLPoP_SOURCES "${CMAKE_CURRENT_LIST_DIR}/third_party/SDLPoP/src/main.c")
-
-set(SDLPoP_MAIN "${CMAKE_CURRENT_LIST_DIR}/third_party/SDLPoP/src/main.c")
-
-add_library(sdlpop STATIC ${SDLPoP_SOURCES} ${SDLPoP_MAIN})
-
-# Rename SDLPoP's entrypoint so the firmware can call it.
-# (SDLPoP already has a different function named pop_main.)
-set_source_files_properties(${SDLPoP_MAIN} PROPERTIES COMPILE_DEFINITIONS "main=sdlpop_entry")
-
-# RP2350 bring-up: trace a specific suspicious allocation size inside SDLPoP
-# without affecting the Pico SDK / firmware sources.
-set_source_files_properties(${SDLPoP_SOURCES} PROPERTIES
-    COMPILE_OPTIONS "-include${CMAKE_CURRENT_LIST_DIR}/src/rp2350_alloc_trace.h"
-    COMPILE_DEFINITIONS "RP2350_ALLOC_TRACE_ENABLE=1"
-)
-set_source_files_properties(${SDLPoP_MAIN} PROPERTIES
-    COMPILE_OPTIONS "-include${CMAKE_CURRENT_LIST_DIR}/src/rp2350_alloc_trace.h"
-    COMPILE_DEFINITIONS "main=sdlpop_entry;RP2350_ALLOC_TRACE_ENABLE=1"
-)
-target_include_directories(sdlpop PUBLIC
-    third_party/SDLPoP/src
-    src/fatfs
-    drivers
-)
-
-if(USE_REAL_SDL2)
-    set(FRANK_PRINCE_SDL2_DIR "${CMAKE_CURRENT_LIST_DIR}/third_party/SDL2")
-    if(NOT EXISTS "${FRANK_PRINCE_SDL2_DIR}/CMakeLists.txt")
-        message(FATAL_ERROR
-            "USE_REAL_SDL2=ON, but SDL2 sources were not found at ${FRANK_PRINCE_SDL2_DIR}.\n"
-            "Add SDL2 there (e.g. as a git submodule), then re-configure.\n"
-            "Example: git submodule add https://github.com/libsdl-org/SDL.git third_party/SDL2")
-    endif()
-
-    # Prefer a static build for bare-metal targets.
-    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
-    set(SDL_STATIC ON CACHE BOOL "" FORCE)
-
-    add_subdirectory(third_party/SDL2 EXCLUDE_FROM_ALL)
-
-    # Try to find a usable SDL2 target name across SDL2 CMake variants.
-    # Prefer the *real* build target (non-alias) so we can add overlay sources.
-    if(TARGET SDL2-static)
-        set(FRANK_PRINCE_SDL2_TARGET SDL2-static)
-    elseif(TARGET SDL2)
-        set(FRANK_PRINCE_SDL2_TARGET SDL2)
-    elseif(TARGET SDL2::SDL2-static)
-        set(FRANK_PRINCE_SDL2_TARGET SDL2::SDL2-static)
-    elseif(TARGET SDL2::SDL2)
-        set(FRANK_PRINCE_SDL2_TARGET SDL2::SDL2)
-    else()
-        message(FATAL_ERROR "SDL2 was added, but no known SDL2 CMake target was found")
-    endif()
-
-    # Overlay (sketch) RP2350 driver sources into SDL2 once it’s present.
-    # These currently compile only inside SDL2 (`SDL_INTERNAL_BUILD`).
-    # If `FRANK_PRINCE_SDL2_TARGET` is an ALIAS target in your SDL2 version,
-    # CMake will error on target_sources(); in that case we’ll switch to the
-    # underlying concrete target after we vendor SDL2.
-    if(TARGET ${FRANK_PRINCE_SDL2_TARGET})
-        target_sources(${FRANK_PRINCE_SDL2_TARGET} PRIVATE
-            ${CMAKE_CURRENT_LIST_DIR}/src/sdl2_rp2350_backend/rp2350_video_driver.c
-            ${CMAKE_CURRENT_LIST_DIR}/src/sdl2_rp2350_backend/rp2350_events.c
-            ${CMAKE_CURRENT_LIST_DIR}/src/sdl2_rp2350_backend/rp2350_platform_glue.c
-        )
-        target_include_directories(${FRANK_PRINCE_SDL2_TARGET} PRIVATE
-            ${CMAKE_CURRENT_LIST_DIR}/src/sdl2_rp2350_backend
-            ${CMAKE_CURRENT_LIST_DIR}/drivers
-            ${CMAKE_CURRENT_LIST_DIR}/src
-        )
-    endif()
-
-    target_link_libraries(sdlpop PRIVATE ${FRANK_PRINCE_SDL2_TARGET})
-
-    # Keep firmware/port-only headers in a separate include root so we can
-    # avoid shadowing upstream SDL headers.
-    target_include_directories(sdlpop PUBLIC src/compat)
-
-    # Provide a minimal SDL2_image API surface implemented via stb_image.
-    target_include_directories(sdlpop PUBLIC src/sdl2_image_stub)
-else()
-    # SDL shim headers live under `src/SDL2` and are found via the `src` include.
-    # (Do not add `src/compat` here, because it could shadow shim SDL headers.)
-    target_include_directories(sdlpop PUBLIC src src/SDL2)
-endif()
-target_compile_definitions(sdlpop PUBLIC POP_RP2350)
-target_compile_options(sdlpop PRIVATE -Ofast)
-target_link_libraries(sdlpop PRIVATE pico_stdlib hardware_interp)
-
-add_library(drivers
-    drivers/HDMI.c
-    drivers/psram_init.c
-    drivers/psram_allocator.c
-)
-
-target_include_directories(drivers PUBLIC drivers src)
-
-target_compile_definitions(drivers PRIVATE
-    BOARD_${BOARD_VARIANT}
-    PSRAM_MAX_FREQ_MHZ=${PSRAM_SPEED}
-)
-
-target_compile_options(drivers PRIVATE -Ofast)
-
-target_link_libraries(drivers pico_stdlib hardware_dma hardware_pio hardware_spi hardware_clocks)
+# ---- the engine: its .bss is the game block (src/prince_mem.h) ----
+file(GLOB ENGINE_SOURCES src/sdlpop/*.c)
+add_library(prince_engine OBJECT ${ENGINE_SOURCES} src/prince_pic.c src/prince_glue.c src/prince_seg009.c)
+target_include_directories(prince_engine PRIVATE src src/sdl src/sdlpop
+    $<TARGET_PROPERTY:pico_rand_headers,INTERFACE_INCLUDE_DIRECTORIES>)
+set(ENGINE_DEFS FRANK_PRINCE=1 STB_VORBIS_NO_PUSHDATA_API=1 STB_VORBIS_NO_STDIO=1)
+target_compile_definitions(prince_engine PRIVATE ${ENGINE_DEFS})
+target_link_libraries(prince_engine PRIVATE pico_stdlib_headers pico_rand_headers)
+target_compile_options(prince_engine PRIVATE -O3 -fwrapv -Wno-format-truncation -Wno-stringop-truncation -Wno-pointer-sign)
 
 add_executable(frank-prince
-    src/main.c
-    src/pop_fs.c
-    src/rp2350_alloc_trace.c
-    src/start_screen.c
-)
+    src/main.c src/prince_cfg.c src/prince_files.c src/prince_games.c src/prince_input.c src/prince_mem.c src/prince_png.c src/prince_sdcache.c
+    src/prince_sound.c src/prince_ui.c src/prince_video.c src/ui_hal_pico.c src/font6x8.c
+    src/opl/emu8950.c src/opl/slot_render.cpp
+    src/ui/browser.c src/ui/browser_view.c src/ui/fonts.c src/ui/gfx.c src/ui/ingame.c src/ui/palette.c
+    src/ui/settings_ui.c src/ui/theme.c src/ui/ui_core.c src/ui/welcome.c src/ui/princelogo.c
+    $<TARGET_OBJECTS:prince_engine>)
+target_include_directories(frank-prince PRIVATE src src/sdl src/sdlpop src/opl src/ui src/ui/fonts)
+target_compile_options(frank-prince PRIVATE -O3 $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions -fno-rtti -fno-threadsafe-statics>)
 
-if(USE_REAL_SDL2)
-    # SDL2_image stub uses stb_image.
-    target_sources(frank-prince PRIVATE src/stb_image_impl.c)
-    target_sources(frank-prince PRIVATE src/sdl2_image_stub/SDL_image_stub.c)
-else()
-    add_library(rp_sdl STATIC
-        src/SDL_port.c
-        src/stb_image_impl.c
-    )
-
-    target_include_directories(rp_sdl PUBLIC
-        src
-        src/SDL2
-        src/fatfs
-        drivers
-        drivers/audio
-    )
-
-    target_compile_definitions(rp_sdl PUBLIC
-        POP_RP2350
-        BOARD_${BOARD_VARIANT}
-        RP_SDL_FEATURE_WINDOW=0
-        RP_SDL_FEATURE_MESSAGEBOX=0
-        RP_SDL_FEATURE_AUDIO=1
-        RP_SDL_FEATURE_JOYSTICK=0
-        RP_SDL_FEATURE_GAMECONTROLLER=0
-        RP_SDL_FEATURE_HAPTIC=0
-    )
-
-    # Board-specific SD card pin definitions
-    if(BOARD_VARIANT STREQUAL "M1")
-        target_compile_definitions(rp_sdl PUBLIC
-            SDCARD_PIN_SPI0_SCK=2
-            SDCARD_PIN_SPI0_MOSI=3
-            SDCARD_PIN_SPI0_MISO=4
-            SDCARD_PIN_SPI0_CS=5
-        )
-    elseif(BOARD_VARIANT STREQUAL "M2")
-        target_compile_definitions(rp_sdl PUBLIC
-            SDCARD_PIN_SPI0_MISO=4
-            SDCARD_PIN_SPI0_CS=5
-            SDCARD_PIN_SPI0_SCK=6
-            SDCARD_PIN_SPI0_MOSI=7
-        )
-    endif()
-
-    target_compile_options(rp_sdl PRIVATE -Ofast)
-    # SDL_port includes HDMI headers which depend on Pico SDK hardware headers
-    # (e.g. hardware/dma.h). Pull these in explicitly so rp_sdl compiles.
-    target_link_libraries(rp_sdl PUBLIC
-        pico_stdlib
-        drivers
-        hardware_dma
-        hardware_pio
-        hardware_spi
-        hardware_clocks
-        audio_driver
-        usbhid
-    )
-
-    # Generate PIO header for I2S audio driver
-    pico_generate_pio_header(rp_sdl ${AUDIO_I2S_PIO_FILE})
-
-    # Make SDLPoP explicitly depend on the rp_sdl shim.
-    target_link_libraries(sdlpop PRIVATE rp_sdl)
+# AF has no SRAM for the CRT look's tables
+set(PRINCE_CRT 1)
+if(FRANK_BOARD STREQUAL "AF")
+    set(PRINCE_CRT 0)
 endif()
-
-target_include_directories(frank-prince PRIVATE src drivers)
-
-target_compile_options(frank-prince PRIVATE -Ofast)
-
-# Inject version.txt as a compile-time string (zero-padded: "1 3" -> "1.03").
-file(READ "${CMAKE_CURRENT_LIST_DIR}/version.txt" FRANK_PRINCE_VERSION_RAW)
-string(STRIP "${FRANK_PRINCE_VERSION_RAW}" FRANK_PRINCE_VERSION_RAW)
-string(REGEX MATCH "^([0-9]+)[ \t]+([0-9]+)$" _VER_MATCH "${FRANK_PRINCE_VERSION_RAW}")
-set(_VER_MAJOR "${CMAKE_MATCH_1}")
-set(_VER_MINOR "${CMAKE_MATCH_2}")
-if(_VER_MINOR LESS 10)
-    set(FRANK_PRINCE_VERSION "${_VER_MAJOR}.0${_VER_MINOR}")
-else()
-    set(FRANK_PRINCE_VERSION "${_VER_MAJOR}.${_VER_MINOR}")
-endif()
-
 target_compile_definitions(frank-prince PRIVATE
-    BOARD_${BOARD_VARIANT}
-    CPU_CLOCK_MHZ=${CPU_SPEED}
-    CPU_VOLTAGE=${CPU_VOLTAGE}
-    PSRAM_MAX_FREQ_MHZ=${PSRAM_SPEED}
-    DBOARD_VARIANT="${BOARD_VARIANT}"
-    DCPU_SPEED=${CPU_SPEED}
-    DPSRAM_SPEED=${PSRAM_SPEED}
-    FRANK_PRINCE_VERSION="${FRANK_PRINCE_VERSION}"
-    POP_RP2350
-    RP2350_FORCE_TEST_PATTERN=${RP2350_FORCE_TEST_PATTERN}
-    RP2350_DUMP_FIRST_FRAME_BYTES=${RP2350_DUMP_FIRST_FRAME_BYTES}
-    RP2350_DEBUG_INDEX_BAR=${RP2350_DEBUG_INDEX_BAR}
-    RP2350_BOOT_TEST_PATTERN=${RP2350_BOOT_TEST_PATTERN}
-    RP2350_BOOT_TEST_PATTERN_HALT=${RP2350_BOOT_TEST_PATTERN_HALT}
-    RP2350_BOOT_TEST_PATTERN_MODE=${RP2350_BOOT_TEST_PATTERN_MODE}
-)
+    ${ENGINE_DEFS}
+    EMU8950_NO_WAVE_TABLE_MAP=1 EMU8950_NO_TLL=1 EMU8950_NO_FLOAT=1 EMU8950_NO_TIMER=1 EMU8950_NO_TEST_FLAG=1
+    EMU8950_SIMPLER_NOISE=1 EMU8950_SHORT_NOISE_UPDATE_CHECK=1 EMU8950_LINEAR_SKIP=1
+    EMU8950_LINEAR_END_OF_NOTE_OPTIMIZATION=1 EMU8950_NO_PERCUSSION_MODE=1 EMU8950_LINEAR=1 EMU8950_ASM=0
+    EMU8950_SLOT_RENDER=1 EMU8950_NO_RATECONV=1 USE_EMU8950_OPL=1
+    FRANK_VERSION="${FRANK_VERSION}"
+    PICO_ON_DEVICE=1
+    PICO_MALLOC_PANIC=0
+    PICO_CORE1_STACK_SIZE=0
+    FRANK_CPU_MHZ=${CPU_SPEED}
+    FRANK_VREG=${CPU_VOLTAGE}
+    FRANK_PSRAM_MHZ=66
+    FRANK_FLASH_MHZ=66
+    PRINCE_CPU_FIXED=${PRINCE_CPU_FIXED}
+    PRINCE_BENCH=${PRINCE_BENCH}
+    FRANK_AUDIO_RING=2048
+    FRANK_HDMI_AUDIO_RING=2048
+    FRANK_CORE1_STACK=4096      # the picture's interrupt and the sound
+    FRANK_VIDEO_CRT=${PRINCE_CRT}
+    FRANK_CONSOLE_LINE=128)
+target_link_libraries(frank-prince
+    pico_stdlib pico_multicore pico_rand pico_sync hardware_clocks hardware_dma hardware_pio hardware_irq hardware_interp
+    hardware_exception hardware_flash frank_video frank_audio frank_storage frank_input)
 
-target_link_libraries(frank-prince pico_stdlib hardware_vreg hardware_clocks hardware_flash hardware_sync drivers sdcard ps2kbd usbhid sdlpop)
-
-if(NOT USE_REAL_SDL2)
-    target_link_libraries(frank-prince rp_sdl)
+set(PRINCE_OUT_NAME ${FRANK_VIDEO_OUT})
+if(FRANK_VIDEO_OUT STREQUAL "vga" AND FRANK_VGA_BACKEND STREQUAL "pio")
+    set(PRINCE_OUT_NAME vgapio)
 endif()
+frank_firmware(frank-prince NAME prince_${PRINCE_OUT_NAME})
+frank_linker_script(frank-prince STACK_KB 8 BSS_OVERLAY prince_engine)
 
-# USB HID Host and USB CDC stdio are mutually exclusive
-if(USB_HID_ENABLED)
-    pico_enable_stdio_usb(frank-prince 0)
-else()
-    pico_enable_stdio_usb(frank-prince 1)
+# the game block's marks round the engine's .bss
+set(_ld_file ${CMAKE_CURRENT_BINARY_DIR}/frank-prince_memmap_frank.ld)
+file(READ ${_ld_file} _ld)
+set(_from "        .bss.prince_engine {
+            *prince_engine.dir*(.bss*)
+            *prince_engine.dir*(COMMON)
+            *prince_engine.dir*(.sbss*)
+")
+string(FIND "${_ld}" "${_from}" _at)
+if(_at LESS 0)
+    message(FATAL_ERROR "frank-prince: the game block: the SDK's linker script no longer has it as expected")
 endif()
-pico_enable_stdio_uart(frank-prince 0)
-
-pico_add_extra_outputs(frank-prince)
+string(REPLACE "${_from}" "        .bss.prince_engine {
+            . = ALIGN(8);
+            __prince_block_start__ = .;
+            *prince_engine.dir*(.bss*)
+            *prince_engine.dir*(COMMON)
+            *prince_engine.dir*(.sbss*)
+            . = ALIGN(8);
+            __prince_block_end__ = .;
+" _ld "${_ld}")
+string(APPEND _ld "
+ASSERT(__prince_block_end__ - __prince_block_start__ >= 640 * 480 + 28 * 1024, \"frank-prince: the game block is smaller than the menus' screen\")
+")
+file(WRITE ${_ld_file} "${_ld}")
+target_link_options(frank-prince PRIVATE -Wl,-Map=frank-prince.map -Wl,--gc-sections
+    -Wl,--wrap=disk_read -Wl,--wrap=disk_write -Wl,--wrap=disk_initialize)   # src/prince_sdcache.c
+# the bench console's characters are keys (prince_input.c); ~BOOT~ ~RST~ ~C~ are the SDK's
+frank_console_wrap_getchar(frank-prince)
