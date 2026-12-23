@@ -16,61 +16,51 @@
     "en": {
       "excerpt": "Prince of Persia. The DOS version of the game.",
       "summary": "Prince of Persia. The DOS version of the game. Based on SDLPoP.",
-      "history": "Prince of Persia was created by Jordan Mechner and released for the Apple II in 1989. Its rotoscoped animation, derived from footage of Mechner's brother running and jumping in a parking lot, gave the protagonist movement that no platformer had matched before. The game was eventually ported to roughly two dozen platforms, sold through the 1990s, and seeded a franchise that Ubisoft would later turn into Sands of Time. The original Apple II source code was released in 2012.",
+      "history": "Jordan Mechner made it for the Apple II in 1989, almost alone. To get the movements right he filmed his brother running and jumping and traced the frames. In 2012 he put the original source code online.",
       "highlights": [
-        "SDLPoP-based engine (David Nagy); original gameplay and timing preserved.",
-        "HDMI 640×480 output via PIO; 320×200 game surface letterboxed and scaled.",
-        "I2S audio output.",
-        "PS/2 keyboard and USB HID keyboard.",
-        "Game data and save files held in PSRAM."
+        "Plays exactly like the DOS game, at the same speed.",
+        "Your saves stay on the SD card.",
+        "PS/2 or USB keyboard."
       ]
     },
     "ru": {
       "excerpt": "Prince of Persia. Та самая версия для DOS.",
       "summary": "Prince of Persia. Та самая версия для DOS. В основе SDLPoP.",
-      "history": "Prince of Persia создал Джордан Мекнер; игра вышла на Apple II в 1989 году. Ротоскопированная анимация, снятая с движений брата Мекнера на парковке, дала персонажу пластику, которой до этого не было ни в одном платформере. Игра была портирована примерно на два десятка платформ, продавалась все девяностые и заложила франшизу, которую Ubisoft позже превратила в Sands of Time. Оригинальные исходники Apple II были опубликованы в 2012 году.",
+      "history": "Джордан Мехнер сделал её для Apple II в 1989 году почти в одиночку. Чтобы движения вышли живыми, он снял на видео, как бегает и прыгает его брат, и обвёл кадры. В 2012 году он выложил исходный код.",
       "highlights": [
-        "Движок на основе SDLPoP (David Nagy); оригинальные механика и тайминги сохранены.",
-        "Вывод HDMI 640×480 через PIO; игровая поверхность 320×200 выводится с letterbox-масштабированием.",
-        "Вывод звука по I2S.",
-        "Поддержка PS/2- и USB HID-клавиатур.",
-        "Игровые данные и сохранения размещаются в PSRAM."
+        "Играется в точности как в DOS, с той же скоростью.",
+        "Сохранения остаются на SD-карте.",
+        "Клавиатура PS/2 или USB."
       ]
     },
     "uk": {
       "excerpt": "Prince of Persia. Та сама версія для DOS.",
       "summary": "Prince of Persia. Та сама версія для DOS. В основі SDLPoP.",
-      "history": "Prince of Persia створив Джордан Мекнер; гра вийшла на Apple II 1989 року. Ротоскопована анімація, знята з рухів брата Мекнера на парковці, надала персонажу пластику, якої до цього не було в жодному платформері. Гру було портовано приблизно на два десятки платформ, вона продавалася всі дев’яності й заклала франшизу, яку Ubisoft пізніше перетворила на Sands of Time. Оригінальні вихідники Apple II було опубліковано 2012 року.",
+      "history": "Джордан Мехнер зробив її для Apple II 1989 року майже самотужки. Щоб рухи вийшли живими, він зняв на відео, як бігає і стрибає його брат, та обвів кадри. 2012 року він виклав вихідний код.",
       "highlights": [
-        "Рушій на основі SDLPoP (David Nagy); оригінальні механіка та таймінги збережено.",
-        "Виведення HDMI 640×480 через PIO; ігрова поверхня 320×200 виводиться з letterbox-масштабуванням.",
-        "Виведення звуку по I2S.",
-        "Підтримка PS/2- та USB HID-клавіатур.",
-        "Ігрові дані та збереження розміщуються в PSRAM."
+        "Грається точнісінько як у DOS, з тією самою швидкістю.",
+        "Збереження лишаються на SD-картці.",
+        "Клавіатура PS/2 або USB."
       ]
     },
     "be": {
       "excerpt": "Prince of Persia. Тая самая версія для DOS.",
       "summary": "Prince of Persia. Тая самая версія для DOS. У аснове SDLPoP.",
-      "history": "Prince of Persia стварыў Джордан Мекнер; гульня выйшла на Apple II у 1989 годзе. Ратаскапіраваная анімацыя, знятая з рухаў брата Мекнера на паркоўцы, дала персанажу пластыку, якой да гэтага не было ні ў адным платформеры. Гульня была партавана прыблізна на два дзясяткі платформ, прадавалася ўсе дзевяностыя і заклала франшызу, якую Ubisoft пазней ператварыла ў Sands of Time. Арыгінальныя зыходнікі Apple II былі апублікаваны ў 2012 годзе.",
+      "history": "Джордан Мехнер зрабіў яе для Apple II у 1989 годзе амаль адзін. Каб рухі выйшлі жывымі, ён зняў на відэа, як бегае і скача яго брат, і абвёў кадры. У 2012 годзе ён выклаў зыходны код.",
       "highlights": [
-        "Рухавік на аснове SDLPoP (David Nagy); арыгінальныя механіка і таймінгі захаваны.",
-        "Вывад HDMI 640×480 праз PIO; ігравая паверхня 320×200 выводзіцца з letterbox-маштабаваннем.",
-        "Вывад гуку па I2S.",
-        "Падтрымка PS/2- і USB HID-клавіятур.",
-        "Ігравыя дадзеныя і захаванні размяшчаюцца ў PSRAM."
+        "Гуляецца дакладна як у DOS, з той жа хуткасцю.",
+        "Захаванні застаюцца на SD-картцы.",
+        "Клавіятура PS/2 або USB."
       ]
     },
     "de": {
       "excerpt": "Prince of Persia. Die DOS-Fassung des Spiels.",
       "summary": "Prince of Persia. Die DOS-Fassung des Spiels. Basiert auf SDLPoP.",
-      "history": "Prince of Persia wurde von Jordan Mechner entwickelt und 1989 für den Apple II veröffentlicht. Die rotoskopierte Animation — auf Filmmaterial seines auf einem Parkplatz laufenden und springenden Bruders aufgebaut — verlieh der Spielfigur eine Bewegungsqualität, die bis dahin in keinem Plattformer zu sehen war. Das Spiel wurde am Ende auf rund zwei Dutzend Plattformen portiert, verkaufte sich durch die 1990er und legte den Grundstein für eine Reihe, die Ubisoft später zu Sands of Time machte. Der originale Apple-II-Quellcode wurde 2012 veröffentlicht.",
+      "history": "Jordan Mechner schuf es 1989 fast allein für den Apple II. Für die Bewegungen filmte er seinen Bruder beim Laufen und Springen und zeichnete die Bilder nach. 2012 stellte er den Quellcode ins Netz.",
       "highlights": [
-        "Engine auf Basis von SDLPoP (David Nagy); originale Spielmechanik und Timings erhalten.",
-        "HDMI-Ausgabe in 640×480 über PIO; 320×200-Spielfläche letterboxed und skaliert.",
-        "I2S-Audio.",
-        "PS/2-Tastatur und USB-HID-Tastatur.",
-        "Spieldaten und Speicherstände liegen im PSRAM."
+        "Spielt sich genau wie das DOS-Original, im selben Tempo.",
+        "Deine Spielstände bleiben auf der SD-Karte.",
+        "Tastatur über PS/2 oder USB."
       ]
     }
   },
