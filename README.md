@@ -25,7 +25,7 @@ The firmware is built on [frank-sdk](https://github.com/rh1tech/frank-sdk), and 
 | M1 | Murmulator 1.x pinout (FRANK M1, M1P2) | HDMI (PIO), VGA (PIO) | I2S DAC, PWM, HDMI | USB, PS/2 |
 | M2 | [FRANK](https://rh1.tech/projects/frank?area=about) M2 / [Murmulator](https://murmulator.ru) 2.0 pinout | HDMI, VGA (HSTX or PIO), composite | I2S DAC, PWM, HDMI | USB, PS/2, NES/SNES |
 | NA | FRANK Next rev A (1.xx) | HDMI | TLV320 codec, HDMI | USB (on-board hub) |
-| NB | FRANK Next rev B (2.xx), not tested: no board built yet | HDMI | TLV320 codec, HDMI | USB (on-board hub) |
+| NB | FRANK Next rev B (2.xx), not tested | HDMI | TLV320 codec, HDMI | USB (on-board hub) |
 | FZ | FRANK Z0 | HDMI | TLV320 codec (speaker or jack), PCM5122 HAT, HDMI | USB (PIO-USB) |
 | FN | FRANK Nano | HDMI | HDMI | USB (PIO-USB) |
 | Z0 | [Waveshare RP2350-PiZero](https://www.waveshare.com/rp2350-pizero.htm) | HDMI (PIO) | I2S DAC module, PCM5122 HAT, PWM, HDMI | USB (PIO-USB socket), PS/2, NES/SNES |
