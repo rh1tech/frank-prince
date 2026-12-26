@@ -323,8 +323,8 @@ const prince_game_t *prince_ui_launcher(const char *notice) {
     prince_cfg_boot_ok();   /* the menus are up: the clocks work */
     if (prince_cfg.welcome) welcome_run(BOARD, FRANK_VERSION, clocks_text());
     if (!nfound)
-        prince_ui_error("NO GAME FOUND", "Put the prince folder of prince.zip (KID, LEVELS, PV,",
-                     "TITLE, VDUNGEON ...) at the root of the card.", "Restart once it is there");
+        prince_ui_error("NO GAME FOUND", "Put your game's .DAT files (KID, LEVELS, PV, TITLE,",
+                     "VDUNGEON ...) in /prince on the card.", "Restart once it is there");
     int sel = get_autostart() - 1;
     bool autostart = sel >= 0;
     if (sel < 0) sel = 0;
