@@ -89,8 +89,8 @@ The HDMI image is plain DVI until Settings > Sound > Output is HDMI. Del held at
 ## SD Card Setup
 
 1. Format an SD card as FAT32
-2. Download [prince.zip](https://github.com/rh1tech/frank-prince/raw/main/sdcard/prince.zip) and extract it
-3. Copy the `prince` folder to the root of the card
+2. Make a `prince` folder at the root of the card
+3. Copy the `.DAT` files of your own copy of Prince of Persia for DOS into it (`KID.DAT`, `LEVELS.DAT`, `PV.DAT`, `TITLE.DAT`, `VDUNGEON.DAT` and the rest). The game's data is not included here
 
 From version 1.xx: the same folder works. `prince/midi_cache` is not used any more and can be deleted.
 
