@@ -77,10 +77,10 @@
       "controls": "PS/2 or USB keyboard: arrows, Shift: walk/take, Space: time left, Esc: pause.",
       "cover": "cover.png",
       "coverCredit": {
-        "source": "[File:Prince_of_Persia_1989_cover.jpg](https://en.wikipedia.org/wiki/File:Prince_of_Persia_1989_cover.jpg)",
-        "author": "Broderbund",
-        "licence": "box art, copyright Broderbund, used for identification",
-        "notes": "1989 box front, 250x320; image mode"
+        "source": "`frank-prince/frank/screens/screen2.png`",
+        "author": "Mikhail Matveev",
+        "licence": "the picture in it: the game's or system's owners, used for identification",
+        "notes": "the firmware's own screen; screenshot mode"
       }
     }
   ]
