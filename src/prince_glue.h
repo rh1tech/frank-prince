@@ -35,6 +35,8 @@ enum { PRINCE_ASK_NONE, PRINCE_ASK_SAVE, PRINCE_ASK_LOAD, PRINCE_ASK_RESTART };
 void prince_ask(int what);
 
 /* ---- prince_input.c ---- */
+enum { PRINCE_RUNS, PRINCE_PAUSED, PRINCE_RESUME };
+extern int prince_pause;              /* do_paused waits for a key; a pad's button or the F12 menu ends it */
 bool prince_menu_open(void);          /* prince_ui.c's F12 menu; true: quit asked */
 
 /* ---- prince_sound.c ---- */

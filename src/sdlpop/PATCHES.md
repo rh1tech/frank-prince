@@ -11,7 +11,7 @@ Not taken over: `main.c`, `menu.c` (F12 has its settings), `screenshot.c`,
 | File | Change |
 |---|---|
 | `seg009.c` | what draws, reads files, keys and pads or makes sound is ours: `../prince_seg009.c`, `../prince_pic.c`, `../prince_png.c`, `../prince_input.c`, `../prince_sound.c`. Pictures have 8 bits a pixel over one table of 256 colours, not 24; a fade changes the table, not the picture |
-| `seg000.c` | the settings go in at the start (`prince_opts_to_engine`), F12's level, save, load and restart at the engine's own points; saves in the card's `/prince`; `save_path` set before it is read (without a `HOME` it was not) |
+| `seg000.c` | the settings go in at the start (`prince_opts_to_engine`), F12's level, save, load and restart at the engine's own points; a pad's button ends the pause, not only a key; saves in the card's `/prince`; `save_path` set before it is read (without a `HOME` it was not) |
 | `seg008.c` | a mirrored sprite is drawn mirrored, not copied first |
 | `midi.c` | the notes go to EMU8950 and are mixed on core 1; nothing is freed there |
 | `lighting.c` | the torch light in 8 steps over the colour table, dithered |

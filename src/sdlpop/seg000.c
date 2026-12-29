@@ -1732,6 +1732,9 @@ int do_paused() {
 
 	word key;
 	key = 0;
+#ifdef FRANK_PRINCE
+	prince_pause = PRINCE_RUNS;   // (a new game leaves the wait below by a longjmp)
+#endif
 	next_room = 0;
 	control_shift = CONTROL_RELEASED;
 	control_y = CONTROL_RELEASED;
@@ -1762,10 +1765,19 @@ int do_paused() {
 		{
 			is_paused = 0;
 			// busy waiting?
+#ifdef FRANK_PRINCE // a pad's button goes on, too (src/prince_input.c)
+			prince_pause = PRINCE_PAUSED;
+			do {
+				idle();
+				delay_ticks(1);
+			} while (! process_key() && prince_pause == PRINCE_PAUSED);
+			prince_pause = PRINCE_RUNS;
+#else
 			do {
 				idle();
 				delay_ticks(1);
 			} while (! process_key());
+#endif
 		}
 		erase_bottom_text(1);
 	}

@@ -151,6 +151,8 @@ const Uint8 *SDL_GetKeyboardState(int *n) {
 	return key_states;
 }
 
+int prince_pause;
+
 /* taps (the console's, the pads' Start): down, and up 60 ms later, or a loop
  * that looks at the keys once a tick misses them */
 #define TAPS 16
@@ -287,6 +289,12 @@ static void pads_poll(void) {
 	pad_button(JOYINPUT_X, p & action);
 	if (hit || moved) is_joyst_mode = 1, is_keyboard_mode = 0;
 
+	/* paused: any button but the menu's goes on (Esc would step one frame, as in the DOS game) */
+	if (prince_pause != PRINCE_RUNS && (hit & ~(FRANK_PAD_SELECT | FRANK_PAD_HOME))) {
+		prince_pause = PRINCE_RESUME;
+		return;
+	}
+
 	/* the title, a scene, after a death: any button is Enter */
 	const uint32_t enter = FRANK_PAD_SOUTH | FRANK_PAD_EAST | FRANK_PAD_START;
 	if ((hit & enter) && (start_level < 0 || is_cutscene || Kid.alive > 6)) tap(SDL_SCANCODE_RETURN, 0, 0);
@@ -310,6 +318,7 @@ static void open_menu(void) {
 	pad_bits = 0;
 	pad_block = ~0u;
 	paused_us += time_us_64() - t0;
+	if (prince_pause == PRINCE_PAUSED) prince_pause = PRINCE_RESUME;
 }
 
 void process_events(void) {
