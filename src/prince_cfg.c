@@ -2,8 +2,8 @@
  * frank-prince — the firmware's own settings (see prince_cfg.h): plain
  * key=value lines in frank-prince.ini at the root of the SD card.
  *
- * The clocks: the image starts at the safe ones, FRANK_CPU_MHZ (378; 504
- * where the picture needs it) / 66 / 66 MHz; the settings' (504 / 126 / 126
+ * The clocks: the image starts at the safe ones, FRANK_CPU_MHZ (504; 378 takes
+ * no HDMI on many TVs) / 66 / 66 MHz; the settings' (504 / 126 / 126
  * by default) are put to work here, before the picture and the sound start,
  * and the PSRAM is tested at them. A clock that does not work must not lock
  * the board out: while a start with them is on trial, watchdog scratch 3

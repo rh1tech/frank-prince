@@ -98,7 +98,7 @@ RELEASE_DIR="$SCRIPT_DIR/release"
 mkdir -p "$RELEASE_DIR"
 
 # Build configurations: "BOARD OUTPUT [BACKEND]". One image each: it starts
-# at the safe clocks (378 / 66 / 66 MHz; PIO HDMI and composite 504) and runs
+# at the safe clocks (504 / 66 / 66 MHz) and runs
 # at the settings' (504 / 126 / 126 by default). VGA: hstx (DispHSTX,
 # GPIO12-19) and pio (any pins). No DVI images (the HDMI image is DVI while
 # the sound is not on HDMI). The UKTailwind (TW) is left out: frank-sdk marks

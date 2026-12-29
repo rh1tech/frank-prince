@@ -52,7 +52,7 @@ if(FRANK_HDMI_BACKEND STREQUAL "murm")
 endif()
 
 # The clocks: 378 MHz at least, 504 by default. The image starts at the safe
-# ones, 378 / 66 / 66 MHz (CPU / PSRAM / flash); the settings' (504 / 126 /
+# ones, 504 / 66 / 66 MHz (CPU / PSRAM / flash; not 378: many TVs take no HDMI from it); the settings' (504 / 126 /
 # 126) are put to work at the start (src/prince_cfg.c). PIO HDMI wants a
 # multiple of 252: 504 only. Composite is 504 only (frank-sdk
 # docs/gotchas/composite-504-only.md), the one-pin composite 501.
@@ -68,7 +68,7 @@ elseif(FRANK_VIDEO_OUT STREQUAL "hdmi" AND (FRANK_HDMI_BACKEND STREQUAL "pio" OR
     set(CPU_SPEED 504)
     set(PRINCE_CPU_FIXED 1)
 else()
-    set(CPU_SPEED 378)
+    set(CPU_SPEED 504)
 endif()
 if(CPU_SPEED GREATER_EQUAL 500)
     set(CPU_VOLTAGE "VREG_VOLTAGE_1_65")
